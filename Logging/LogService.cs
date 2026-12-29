@@ -112,8 +112,9 @@ public static class LogService
         }
         catch (Exception ex)
         {
-            // 写文件失败不能抛异常，否则可能递归调用 Error 导致死循环
-            Debug.WriteLine($"写日志文件失败: {ex}");
+            // 临时诊断：写到系统临时目录，不依赖 D 盘
+            string diagPath = Path.Combine(Path.GetTempPath(), "MyProject_log_error.txt");
+            File.AppendAllText(diagPath, $"{DateTime.Now:HH:mm:ss} [{type}] {ex}{Environment.NewLine}");
         }
     }
 }

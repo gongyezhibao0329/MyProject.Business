@@ -16,16 +16,21 @@ public sealed record CellInfoLoadResult(
 public static class CellInfoRepository
 {
     public static async Task<CellInfoLoadResult> LoadAsync(
-        int maxRows,
-        CancellationToken cancellationToken = default)
+    int maxRows,
+    string? sortColumn = null,
+    bool ascending = false,
+    string? searchKeyword = null,
+    CancellationToken cancellationToken = default)
     {
-        maxRows = Math.Clamp(maxRows, 1, 10000); // 防止外部传入非法行数
+        maxRows = Math.Clamp(maxRows, 1, 10000);
 
         using var connection = new MySqlConnection(DatabaseSettings.ConnectionString);
         await connection.OpenAsync(cancellationToken);
 
-        Dictionary<string, string> comments = await LoadColumnCommentsAsync(connection, cancellationToken);
-        DataTable data = await LoadDataAsync(connection, maxRows, cancellationToken);
+        Dictionary<string, string> comments =
+            await LoadColumnCommentsAsync(connection, cancellationToken);
+        DataTable data =
+            await LoadDataAsync(connection, maxRows, sortColumn, ascending, searchKeyword, cancellationToken);
 
         return new CellInfoLoadResult(data, comments);
     }
@@ -60,17 +65,48 @@ ORDER BY ORDINAL_POSITION;";
     }
 
     private static async Task<DataTable> LoadDataAsync(
-        MySqlConnection connection,
-        int maxRows,
-        CancellationToken cancellationToken)
+    MySqlConnection connection,
+    int maxRows,
+    string? sortColumn,
+    bool ascending,
+    string? searchKeyword,
+    CancellationToken cancellationToken)
     {
+        string orderColumn = string.IsNullOrWhiteSpace(sortColumn)
+            ? DatabaseSettings.KeyColumn
+            : sortColumn;
+
+        string direction = ascending ? "ASC" : "DESC";
+
+        string whereClause = string.Empty;
+        MySqlParameter? keywordParameter = null;
+
+        if (!string.IsNullOrWhiteSpace(searchKeyword))
+        {
+            // 转义 LIKE 通配符，避免用户输入 % 或 _ 变成通配匹配
+            string escaped = searchKeyword
+                .Replace("\\", "\\\\")
+                .Replace("%", "\\%")
+                .Replace("_", "\\_");
+
+            whereClause = "WHERE `KeyName` LIKE @keyword ";
+            keywordParameter = new MySqlParameter("@keyword", $"%{escaped}%");
+        }
+
         string sql = $@"
 SELECT *
 FROM `{DatabaseSettings.TableName}`
-ORDER BY `{DatabaseSettings.KeyColumn}` DESC
+{whereClause}
+ORDER BY `{orderColumn}` {direction}
 LIMIT {maxRows};";
 
         using var command = new MySqlCommand(sql, connection);
+
+        if (keywordParameter != null)
+        {
+            command.Parameters.Add(keywordParameter);
+        }
+
         using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
         var table = new DataTable();

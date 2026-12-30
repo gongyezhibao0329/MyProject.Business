@@ -12,5 +12,10 @@ public interface ICellInfoService
     /// 加载 cellinfo 最新数据。
     /// maxRows 由 UI 从配置传入，Business 不直接读 UI 的设置。
     /// </summary>
-    Task<CellInfoLoadResult> LoadAsync(int maxRows, CancellationToken cancellationToken = default);
+    Task<CellInfoLoadResult> LoadAsync(
+    int maxRows,
+    string? sortColumn = null,
+    bool ascending = false,
+    string? searchKeyword = null,
+    CancellationToken cancellationToken = default);
 }

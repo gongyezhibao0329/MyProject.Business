@@ -8,8 +8,14 @@ namespace MyProject.Business.Services;
 /// </summary>
 public sealed class CellInfoService : ICellInfoService
 {
-    public Task<CellInfoLoadResult> LoadAsync(int maxRows, CancellationToken cancellationToken = default)
+    public Task<CellInfoLoadResult> LoadAsync(
+    int maxRows,
+    string? sortColumn = null,
+    bool ascending = false,
+    string? searchKeyword = null,
+    CancellationToken cancellationToken = default)
     {
-        return CellInfoRepository.LoadAsync(maxRows, cancellationToken); // 业务层调数据访问层
+        return CellInfoRepository.LoadAsync(
+            maxRows, sortColumn, ascending, searchKeyword, cancellationToken);
     }
 }

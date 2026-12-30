@@ -14,9 +14,9 @@ public static class LogService
 
     private static readonly Dictionary<LogType, string> DirectoryMap = new() // 日志类型到目录的映射
     {
-        [LogType.Product] = @"D:\ProductLog",
-        [LogType.Exception] = @"D:\TryCatchLog",
-        [LogType.Mes] = @"D:\MesLog"
+        [LogType.Product] = @"D:\Log\ProductLog",
+        [LogType.Exception] = @"D:\Log\TryCatchLog",
+        [LogType.Mes] = @"D:\Log\MesLog"
     };
 
     private const int RetentionDays = 30; // 日志保留天数，启动时清理更早的文件
